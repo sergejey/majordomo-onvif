@@ -27,6 +27,48 @@ function onvif() {
   $this->module_category="<#LANG_SECTION_DEVICES#>";
   $this->checkInstalled();
 }
+    /**
+     * Load the module dictionary on demand for API/cron contexts.
+     *
+     * @access private
+     */
+    private function loadLanguage()
+    {
+        static $loaded = false;
+        if ($loaded) {
+            return;
+        }
+        $loaded = true;
+        if (!defined('ROOT')) {
+            return;
+        }
+        $lang = defined('SETTINGS_SITE_LANGUAGE') ? strtolower((string)SETTINGS_SITE_LANGUAGE) : '';
+        if ($lang === 'ua') {
+            $lang = 'uk';
+        }
+        $prefix = ROOT . 'languages/' . $this->name . '_';
+        if ($lang !== '' && file_exists($prefix . $lang . '.php')) {
+            include_once($prefix . $lang . '.php');
+        }
+        if (file_exists($prefix . 'default.php')) {
+            include_once($prefix . 'default.php');
+        }
+    }
+
+    /**
+     * Localized module text with English fallback.
+     *
+     * @access public
+     */
+    function t($key, $default = '')
+    {
+        $this->loadLanguage();
+        $name = 'LANG_' . $key;
+        $text = defined($name) ? constant($name) : $default;
+
+        return $text;
+    }
+
 /**
 * saveParams
 *
@@ -175,7 +217,7 @@ function run() {
 
          $this->getConfig();
          if ($this->config['DEBUG']==1) 
-         DebMes("Unknown device: $id",'onvif');
+         DebMes(sprintf($this->t('ONVIF_LOG_UNKNOWN_DEVICE', 'Unknown device: %s'), $id), 'onvif');
      }
 
      $onvif_object->setIPAddress($rec['IP']);
@@ -245,7 +287,7 @@ function run() {
                 SQLExec("DELETE FROM onvif_streams WHERE DEVICE_ID=" . $rec['ID']);
                 for ($i = 0; $i < $total; $i++) {
                     $stream = array();
-                    $stream['TITLE'] = 'Stream ' . ($i + 1);
+                    $stream['TITLE'] = sprintf($this->t('ONVIF_STREAM_NAME', 'Stream %s'), $i + 1);
                     $stream['URL'] = $streams[$i];
                     $stream['DEVICE_ID'] = $rec['ID'];
                     SQLInsert('onvif_streams', $stream);
@@ -259,7 +301,7 @@ function run() {
 
             $this->getConfig();
             if ($this->config['DEBUG']==1) 
-            DebMes("Update subscription response: ".json_encode($response),'onvif');
+            DebMes(sprintf($this->t('ONVIF_LOG_UPDATE_SUBSCRIPTION_RESPONSE', 'Update subscription response: %s'), json_encode($response)), 'onvif');
             if ($response['SubscriptionReference']['Address']) {
                 $rec['SUBSCRIPTION_ADDRESS']=$response['SubscriptionReference']['Address'];
                 SQLUpdate('onvif_devices',$rec);
@@ -278,7 +320,7 @@ function run() {
     } else {
         $this->getConfig();
         if ($this->config['DEBUG']==1) 
-        DebMes("Could not initialize device ".$rec['IP']. "(".$link.")",'onvif');
+        DebMes(sprintf($this->t('ONVIF_LOG_INIT_ERROR', 'Could not initialize device %s (%s)'), $rec['IP'], $link), 'onvif');
      return 0;
     }
   
@@ -290,7 +332,7 @@ function processEventResponse($device_id,$data) {
 
     $this->getConfig();
     if ($this->config['DEBUG']==1) 
-    DebMes("Processing event response for $device_id : \n".json_encode($data),'onvif');
+    DebMes(sprintf($this->t('ONVIF_LOG_EVENT_RESPONSE', 'Processing event response for %s:'), $device_id)."\n".json_encode($data), 'onvif');
     $items=array();
     $item=array();
     
@@ -424,7 +466,7 @@ function usual(&$out) {
 
         $this->getConfig();
         if ($this->config['DEBUG']==1) 
-        DebMes("Onvif AJAX: ".serialize($_GET));
+        DebMes(sprintf($this->t('ONVIF_LOG_AJAX', 'Onvif AJAX: %s'), serialize($_GET)));
     }
 }
 /**
@@ -503,7 +545,7 @@ function usual(&$out) {
 
             $this->getConfig();
             if ($this->config['DEBUG']==1) 
-             DebMes("ONVIF Device ".$devices[$i]['TITLE']." adding device to cycle.",'onvif');
+             DebMes(sprintf($this->t('ONVIF_LOG_ADDING_TO_CYCLE', 'ONVIF Device %s adding device to cycle.'), $devices[$i]['TITLE']), 'onvif');
 
              $this->onvif_devices[$devices[$i]['ID']]['updated']=0;
              $this->onvif_devices[$devices[$i]['ID']]['polled']=0;
@@ -516,7 +558,7 @@ function usual(&$out) {
 
              $this->getConfig();
              if ($this->config['DEBUG']==1) 
-             DebMes("ONVIF Device ".$devices[$i]['TITLE']." updating subscription",'onvif');
+             DebMes(sprintf($this->t('ONVIF_LOG_UPDATING_SUBSCRIPTION', 'ONVIF Device %s updating subscription'), $devices[$i]['TITLE']), 'onvif');
              $this->onvif_devices[$devices[$i]['ID']]['updated']=time();
              $this->updateDevice($devices[$i]['ID'], $this->onvif_devices[$devices[$i]['ID']]['onvif'],1); // quick update
              $devices[$i]=SQLSelectOne("SELECT * FROM onvif_devices WHERE ID=".$devices[$i]['ID']);
@@ -530,7 +572,7 @@ function usual(&$out) {
 
                  $this->getConfig();
                  if ($this->config['DEBUG']==1) {
-                 DebMes("ONVIF Device ".$devices[$i]['TITLE']." polling events (addr: ".$subscription_address.")",'onvif');
+                 DebMes(sprintf($this->t('ONVIF_LOG_POLLING_EVENTS', 'ONVIF Device %s polling events (addr: %s)'), $devices[$i]['TITLE'], $subscription_address), 'onvif');
                  DebMes($this->onvif_devices[$devices[$i]['ID']],'onvif');
                                               }
 
@@ -550,7 +592,7 @@ function usual(&$out) {
                      $message_value=$response['Message']['Message']['Data']['SimpleItem']['@attributes']['Value'];
                      $event_key=$message_time.'/'.$message_topic.'/'.$message_value;
                      if ($this->config['DEBUG']==1)
-                     DebMes ("Event key: $message_time/$message_topic/$message_value",'onvif');
+                     DebMes(sprintf($this->t('ONVIF_LOG_EVENT_KEY', 'Event key: %s'), $message_time.'/'.$message_topic.'/'.$message_value), 'onvif');
                      if (!in_array($event_key,$this->onvif_devices[$devices[$i]['ID']]['events'])) {
                          array_push($this->onvif_devices[$devices[$i]['ID']]['events'],$event_key);
                          $this->onvif_devices[$devices[$i]['ID']]['events']=array_slice($this->onvif_devices[$devices[$i]['ID']]['events'],0,100);
@@ -582,7 +624,7 @@ function usual(&$out) {
 
              $this->getConfig();
              if ($this->config['DEBUG']==1) 
-             DebMes("ONVIF Device ".$k." removing device from cycle",'onvif');
+             DebMes(sprintf($this->t('ONVIF_LOG_REMOVING_FROM_CYCLE', 'ONVIF Device %s removing device from cycle'), $k), 'onvif');
              unset($this->onvif_devices[$k]);
          }
      }

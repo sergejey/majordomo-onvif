@@ -12,7 +12,7 @@
   if ($this->mode=='refresh') {
    $result=$this->updateDevice($rec['ID']);
    if (!$result) {
-    echo "Failed to fetch data";exit;
+    echo $this->t('ONVIF_ERR_FETCH', 'Failed to fetch data');exit;
    }
    $this->redirect("?view_mode=".$this->view_mode."&id=".$rec['ID']);
   }
