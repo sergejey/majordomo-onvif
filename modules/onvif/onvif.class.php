@@ -27,15 +27,47 @@ function onvif() {
   $this->module_category="<#LANG_SECTION_DEVICES#>";
   $this->checkInstalled();
 }
-/**
-* Localized module text with English fallback
-*
-* @access public
-*/
-function t($key, $default='') {
-  $name = 'LANG_' . $key;
-  return defined($name) ? constant($name) : $default;
-}
+    /**
+     * Load the module dictionary on demand for API/cron contexts.
+     *
+     * @access private
+     */
+    private function loadLanguage()
+    {
+        static $loaded = false;
+        if ($loaded) {
+            return;
+        }
+        $loaded = true;
+        if (!defined('ROOT')) {
+            return;
+        }
+        $lang = defined('SETTINGS_SITE_LANGUAGE') ? strtolower((string)SETTINGS_SITE_LANGUAGE) : '';
+        if ($lang === 'ua') {
+            $lang = 'uk';
+        }
+        $prefix = ROOT . 'languages/' . $this->name . '_';
+        if ($lang !== '' && file_exists($prefix . $lang . '.php')) {
+            include_once($prefix . $lang . '.php');
+        }
+        if (file_exists($prefix . 'default.php')) {
+            include_once($prefix . 'default.php');
+        }
+    }
+
+    /**
+     * Localized module text with English fallback.
+     *
+     * @access public
+     */
+    function t($key, $default = '')
+    {
+        $this->loadLanguage();
+        $name = 'LANG_' . $key;
+        $text = defined($name) ? constant($name) : $default;
+
+        return $text;
+    }
 
 /**
 * saveParams
@@ -269,7 +301,7 @@ function run() {
 
             $this->getConfig();
             if ($this->config['DEBUG']==1) 
-            DebMes("Update subscription response: ".json_encode($response),'onvif');
+            DebMes(sprintf($this->t('ONVIF_LOG_UPDATE_SUBSCRIPTION_RESPONSE', 'Update subscription response: %s'), json_encode($response)), 'onvif');
             if ($response['SubscriptionReference']['Address']) {
                 $rec['SUBSCRIPTION_ADDRESS']=$response['SubscriptionReference']['Address'];
                 SQLUpdate('onvif_devices',$rec);
@@ -434,7 +466,7 @@ function usual(&$out) {
 
         $this->getConfig();
         if ($this->config['DEBUG']==1) 
-        DebMes("Onvif AJAX: ".serialize($_GET));
+        DebMes(sprintf($this->t('ONVIF_LOG_AJAX', 'Onvif AJAX: %s'), serialize($_GET)));
     }
 }
 /**

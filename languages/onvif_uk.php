@@ -24,6 +24,10 @@ $dictionary = array(
 	'ONVIF_LOG_POLLING_EVENTS' => 'Пристрій ONVIF %s опитує події (адреса: %s)',
 	'ONVIF_LOG_EVENT_KEY' => 'Ключ події: %s',
 	'ONVIF_LOG_REMOVING_FROM_CYCLE' => 'Пристрій ONVIF %s видаляється з циклу',
+	'ONVIF_LOG_UPDATE_SUBSCRIPTION_RESPONSE' => 'Відповідь на оновлення підписки: %s',
+	'ONVIF_LOG_AJAX' => 'ONVIF AJAX: %s',
+	'ONVIF_LOG_CYCLE_START' => 'запущено',
+	'ONVIF_LOG_CYCLE_CLOSED' => 'Неочікуване завершення циклу: %s',
 );
 
 foreach ($dictionary as $key => $value) {
